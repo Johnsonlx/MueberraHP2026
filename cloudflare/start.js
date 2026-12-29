@@ -1,0 +1,1 @@
+location.replace("/"+((navigator.languages||[]).map(x=>x.slice(0,2)).find(x=>["tr","en","de"].includes(x))||"tr")+"/")

@@ -13,9 +13,11 @@
     "seed": "tsx --env-file=.env.local scripts/seed.ts",
     "create-admin": "tsx --env-file=.env.local scripts/create-admin.ts",
     "test:rls": "tsx --env-file=.env.local tests/rls.ts",
-    "test:e2e": "tsx --env-file=.env.local tests/e2e.ts"
+    "test:e2e": "tsx --env-file=.env.local tests/e2e.ts",
+    "test:static": "tsx --env-file=.env.local tests/e2e-static.ts"
   },
   "dependencies": {
+    "@jsquash/webp": "^1.5.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "@tiptap/extension-image": "^3.35.3",
@@ -35,6 +37,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"

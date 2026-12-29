@@ -179,49 +179,76 @@ Lum3n, Element5 Digital und Lukas Blazek (Pexels)`),
     body: t(
 `## Sorumlu
 
-Müberra Gödren, Karşıyaka, İzmir, Türkiye mueberra@gmail.com
+Müberra Gödren, Karşıyaka, İzmir, Türkiye
+mueberra@gmail.com
+
+## Barındırma
+
+Bu site Cloudflare Pages üzerinde yayınlanır (Cloudflare, Inc., ABD). Güncel içerikler ve görseller Supabase üzerinden yüklenir (Supabase, Inc., ABD). Siteyi açtığınızda bu hizmet sağlayıcılar, siteyi gösterebilmek ve korumak için IP adresinizi işler.
 
 ## İletişim formu
 
-Formu gönderdiğinizde adınız, e-posta adresiniz, isteğe bağlı telefon numaranız, sitedeki diliniz, hizmet seçiminiz ile mesajınız kaydedilir. Bu bilgiler yalnızca talebinizi yanıtlamak için kullanılır ve ayarlanan sürenin sonunda otomatik olarak silinir. Süre: 6 ay.
+Formu gönderdiğinizde adınız, e-posta adresiniz, isteğe bağlı telefon numaranız, sitedeki diliniz, hizmet seçiminiz ile mesajınız Supabase veritabanına kaydedilir. Bu bilgiler yalnızca talebinizi yanıtlamak için kullanılır ve 6 ay sonra otomatik olarak silinir.
 
 ## Kötüye kullanımdan korunma
 
-Formu korumak için IP adresinizden geri döndürülemeyen bir kod oluşturulur ve en geç birkaç gün içinde silinir. IP adresinin kendisi kaydedilmez.
+Formu korumak için IP adresinizden geri döndürülemeyen bir kod oluşturulur ve birkaç gün içinde silinir. IP adresinin kendisi bizim tarafımızdan kaydedilmez.
+
+## E-posta
+
+Bana e-posta yazarsanız, gönderdiğiniz bilgiler yalnızca talebinizi yanıtlamak için kullanılır. Posta kutusu Google Gmail üzerindedir.
 
 ## Çerezler
 
-Bu site ziyaretçiler için çerez, izleme veya reklam aracı kullanmaz. Yazı tipleri ve görseller dış reklam ağlarından yüklenmez.`,
+Bu site ziyaretçiler için çerez, izleme veya reklam aracı kullanmaz. Yazı tipleri sitenin kendisinden yüklenir.`,
 `## Controller
 
-Müberra Gödren, Karşıyaka, Izmir, Türkiye mueberra@gmail.com
+Müberra Gödren, Karşıyaka, Izmir, Türkiye
+mueberra@gmail.com
+
+## Hosting
+
+This site is hosted on Cloudflare Pages (Cloudflare, Inc., USA). Current content and images are loaded from Supabase (Supabase, Inc., USA). When you open the site, these providers process your IP address in order to display and protect it.
 
 ## Contact form
 
-When you send the form, your name, email address, optional phone number, website language, chosen service and your message are stored. They are used only to answer your request and are deleted automatically after the set period. Period: 6 months.
+When you send the form, your name, email address, optional phone number, website language, chosen service and your message are stored in a Supabase database. They are used only to answer your request and are deleted automatically after 6 months.
 
 ## Protection against abuse
 
-To protect the form, an irreversible code is derived from your IP address and deleted within a few days at the latest. The IP address itself is not stored.
+To protect the form, an irreversible code is derived from your IP address and deleted within a few days. We do not store the IP address itself.
+
+## Email
+
+If you email me, the details you send are used only to answer your request. The mailbox is hosted by Google Gmail.
 
 ## Cookies
 
-This site uses no cookies, tracking or advertising tools for visitors. Fonts and images are not loaded from external advertising networks.`,
+This site uses no cookies, tracking or advertising tools for visitors. Fonts are loaded from the site itself.`,
 `## Verantwortliche Stelle
 
-Müberra Gödren, Karşıyaka, Izmir, Türkei mueberra@gmail.com
+Müberra Gödren, Karşıyaka, Izmir, Türkei
+mueberra@gmail.com
+
+## Hosting
+
+Diese Website liegt bei Cloudflare Pages (Cloudflare, Inc., USA). Aktuelle Inhalte und Bilder werden von Supabase geladen (Supabase, Inc., USA). Beim Aufruf verarbeiten diese Anbieter Ihre IP-Adresse, um die Website anzuzeigen und zu schützen.
 
 ## Kontaktformular
 
-Beim Absenden werden Name, E-Mail-Adresse, freiwillig die Telefonnummer, die Sprache der Website, die gewählte Leistung sowie Ihre Nachricht gespeichert. Die Angaben dienen nur der Beantwortung Ihrer Anfrage und werden nach Ablauf der eingestellten Frist automatisch gelöscht. Frist: 6 Monate.
+Beim Absenden werden Name, E-Mail-Adresse, freiwillig die Telefonnummer, die Sprache der Website, die gewählte Leistung und Ihre Nachricht in einer Supabase-Datenbank gespeichert. Die Angaben dienen nur der Beantwortung Ihrer Anfrage und werden nach 6 Monaten automatisch gelöscht.
 
 ## Schutz vor Missbrauch
 
-Zum Schutz des Formulars wird aus Ihrer IP-Adresse ein nicht umkehrbarer Code gebildet und spätestens nach wenigen Tagen gelöscht. Die IP-Adresse selbst wird nicht gespeichert.
+Zum Schutz des Formulars wird aus Ihrer IP-Adresse ein nicht umkehrbarer Code gebildet und innerhalb weniger Tage gelöscht. Die IP-Adresse selbst speichern wir nicht.
+
+## E-Mail
+
+Wenn Sie mir eine E-Mail schreiben, werden Ihre Angaben nur zur Beantwortung Ihrer Anfrage verwendet. Das Postfach liegt bei Google Gmail.
 
 ## Cookies
 
-Diese Website setzt für Besucher keine Cookies, kein Tracking und keine Werbedienste ein. Schriften und Bilder werden nicht von externen Werbenetzwerken geladen.`),
+Diese Website setzt für Besucher keine Cookies, kein Tracking und keine Werbedienste ein. Schriften werden von der Website selbst geladen.`),
     seoTitle: t("Gizlilik", "Privacy", "Datenschutz"), seoDescription: t("Kişisel verilerinizin nasıl işlendiği.", "How your personal data is processed.", "Wie Ihre personenbezogenen Daten verarbeitet werden."),
   } },
   { kind: "page", key: "terms", draft: true, rich: ["body"], fields: {

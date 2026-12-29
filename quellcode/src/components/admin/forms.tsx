@@ -8,6 +8,9 @@ import type { Role } from "@/server/auth";
 import { CopyBox, useKit, type AdminMedia } from "./kit";
 import { MediaPicker } from "./media";
 
+/** Ohne eigenen Server (Cloudflare Pages) werden Konten in Supabase angelegt. */
+const STATIC = process.env.NEXT_PUBLIC_STATIC === "1";
+
 export function SettingsForm({ initial, media }: { initial: Record<string, unknown>; media: AdminMedia[] }) {
   const { d, lang, report } = useKit(); const [v, setV] = useState(initial); const [pick, setPick] = useState(""); const [busy, setBusy] = useState(false); const router = useRouter();
   const set = (k: string, x: unknown) => setV((o) => ({ ...o, [k]: x }));
@@ -31,10 +34,10 @@ export function Users({ users, me }: { users: UserRow[]; me: string }) {
     {link && <section className="panel warnbox" role="status"><h2>{d.linkFor.replace("{n}", link.who)}</h2><p>{d.linkHelp}</p><CopyBox text={link.url} /></section>}
     <ul className="list users">{users.map((u) => <li key={u.id}><span><strong>{u.name || u.email}</strong>{u.id === me && ` (${d.you})`}<br /><span className="muted">{u.email}</span></span>
       <select aria-label={`${d.role}: ${u.email}`} value={u.role} onChange={async (e) => { report(await updateUser(u.id, { role: e.target.value as Role }), "saved"); router.refresh(); }}>{roles}</select><span className="tag" data-s={u.active ? "live" : "hidden"}>{u.active ? d.active : d.inactive}</span>
-      <span className="row"><button type="button" className="b" onClick={async () => { const r = await newPasswordLink(u.id); if (report(r) && r.ok) setLink({ who: u.name || u.email, url: r.link }); }}>{d.newLink}</button>
+      <span className="row">{!STATIC && <button type="button" className="b" onClick={async () => { const r = await newPasswordLink(u.id); if (report(r) && r.ok) setLink({ who: u.name || u.email, url: r.link }); }}>{d.newLink}</button>}
         {u.id !== me && <button type="button" className={u.active ? "b danger-text" : "b"} onClick={async () => { if (u.active && !(await confirm(d.disableAsk, d.disable))) return; report(await updateUser(u.id, { active: !u.active }), "saved"); router.refresh(); }}>{u.active ? d.disable : d.enable}</button>}</span></li>)}</ul>
-    <form className="panel" onSubmit={async (e) => { e.preventDefault(); const r = await addUser(f.email, f.name, f.role); if (report(r) && r.ok) { setLink({ who: f.name || f.email, url: r.link }); setF({ email: "", name: "", role: "editor" }); router.refresh(); } }}>
-      <h2>{d.addUser}</h2><div className="cols"><label className="field"><span>{d.name}</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={120} /></label><label className="field"><span>{d.email}</span><input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label><label className="field"><span>{d.role}</span><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{roles}</select></label></div><p className="muted">{d.roleHelp}</p><button className="b primary">{d.addUser}</button></form></>;
+    {STATIC ? <section className="panel"><h2>{d.addUser}</h2><p>{d.addUserStatic}</p><p className="muted">{d.roleHelp}</p></section> : <form className="panel" onSubmit={async (e) => { e.preventDefault(); const r = await addUser(f.email, f.name, f.role); if (report(r) && r.ok) { setLink({ who: f.name || f.email, url: r.link }); setF({ email: "", name: "", role: "editor" }); router.refresh(); } }}>
+      <h2>{d.addUser}</h2><div className="cols"><label className="field"><span>{d.name}</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={120} /></label><label className="field"><span>{d.email}</span><input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label><label className="field"><span>{d.role}</span><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{roles}</select></label></div><p className="muted">{d.roleHelp}</p><button className="b primary">{d.addUser}</button></form>}</>;
 }
 export function PasswordForm() {
   const { d, report } = useKit(); const [f, setF] = useState({ a: "", b: "", c: "" });

@@ -2,7 +2,7 @@
 
 Öffentliche Website auf Türkisch, Englisch und Deutsch: https://johnsonlx.github.io/MueberraHP2026/
 
-Im Hauptordner liegt die fertig erzeugte Website für GitHub Pages. Der Quellcode der vollständigen Anwendung mit Dashboard, Datenbank und Kontaktformular liegt in [`quellcode/`](quellcode/README.md). Er braucht einen Server und ein Supabase-Projekt; die Einrichtung steht in [`quellcode/docs/BETRIEB.md`](quellcode/docs/BETRIEB.md).
+Im Hauptordner liegt die fertig erzeugte Website für GitHub Pages. Der Quellcode der vollständigen Anwendung mit Dashboard, Datenbank und Kontaktformular liegt in [`quellcode/`](quellcode/README.md). Der Ordner `cloudflare/` enthält die Fassung mit Dashboard (`/admin/`) und Kontaktformular für Cloudflare Pages und Supabase; die Einrichtung steht in [`quellcode/docs/BETRIEB.md`](quellcode/docs/BETRIEB.md).
 
 `Main.html` leitet auf die neue Seite weiter; die frühere Fassung steht im Versionsverlauf (Commit `ed50616`).
 

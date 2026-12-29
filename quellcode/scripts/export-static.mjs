@@ -5,17 +5,13 @@
  *   node scripts/export-static.mjs https://name.github.io/Repo ausgabeordner
  */
 import fs from "node:fs"; import path from "node:path";
-const [SITE, OUT] = process.argv.slice(2); const SRC = "http://localhost:3000"; const BASE = new URL(SITE).pathname.replace(/\/$/, "");
+const [SITE, OUT, MODE] = process.argv.slice(2); const LIVE = MODE === "live";
+// "live": Die Seiten gleichen sich beim Öffnen mit Supabase ab
+const SRC = process.env.EXPORT_SOURCE ?? "http://localhost:3000"; const BASE = new URL(SITE).pathname.replace(/\/$/, "");
 const save = (f, d) => { const p = path.join(OUT, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, d); };
 const get = async (u) => { const r = await fetch(u.startsWith("http") ? u : SRC + u); if (!r.ok && !u.includes("yok")) throw new Error(`${u}: ${r.status}`); return r; };
 const EMAIL = "mueberra@gmail.com";
 const FORM = {"tr": ["Bana e-posta yazın.", "Kısaca ne aradığınızı anlatın. Lütfen ayrıntılı sağlık bilgilerinizi e-postayla göndermeyin; bunları görüşmede konuşuruz.", "E-posta yazın"], "en": ["Send me an email.", "Tell me briefly what you are looking for, in Turkish please. Please don’t send detailed health information by email; we can talk about it in our call.", "Write an email"], "de": ["Schreiben Sie mir eine E-Mail.", "Erzählen Sie kurz, wonach Sie suchen, bitte auf Türkisch. Schicken Sie keine ausführlichen Gesundheitsdaten per E-Mail; darüber sprechen wir persönlich.", "E-Mail schreiben"]};
-const PRIV = {
-  tr: ["", ["Sorumlu", "Müberra Gödren, Karşıyaka, İzmir, Türkiye mueberra@gmail.com"], ["Barındırma", "Bu site GitHub Pages üzerinde yayınlanır (GitHub, Inc., ABD). Siteyi açtığınızda GitHub, güvenlik amacıyla IP adresinizi işleyebilir. Ayrıntılar GitHub gizlilik bildiriminde yer alır."], ["Çerezler ve formlar", "Bu site çerez, izleme veya reklam aracı kullanmaz. Şu anda bu site üzerinden form gönderilemez. Yazı tipleri ve görseller sitenin kendisinden yüklenir."], ["E-posta", "Bana e-posta yazarsanız, gönderdiğiniz bilgiler yalnızca talebinizi yanıtlamak için kullanılır. Posta kutusu Google Gmail üzerindedir."]],
-  en: ["", ["Controller", "Müberra Gödren, Karşıyaka, Izmir, Türkiye mueberra@gmail.com"], ["Hosting", "This site is hosted on GitHub Pages (GitHub, Inc., USA). When you open it, GitHub may process your IP address for security purposes. Details are in the GitHub privacy statement."], ["Cookies and forms", "This site uses no cookies, tracking or advertising tools. No form can be sent through this site at present. Fonts and images are loaded from the site itself."], ["Email", "If you email me, the details you send are used only to answer your request. The mailbox is hosted by Google Gmail."]],
-  de: ["", ["Verantwortliche Stelle", "Müberra Gödren, Karşıyaka, Izmir, Türkei mueberra@gmail.com"], ["Hosting", "Diese Website liegt bei GitHub Pages (GitHub, Inc., USA). Beim Aufruf kann GitHub Ihre IP-Adresse zu Sicherheitszwecken verarbeiten. Einzelheiten stehen in der Datenschutzerklärung von GitHub."], ["Cookies und Formulare", "Diese Website setzt keine Cookies, kein Tracking und keine Werbedienste ein. Derzeit lässt sich über diese Website kein Formular absenden. Schriften und Bilder werden von der Website selbst geladen."], ["E-Mail", "Wenn Sie mir eine E-Mail schreiben, werden Ihre Angaben nur zur Beantwortung Ihrer Anfrage verwendet. Das Postfach liegt bei Google Gmail."]],
-};
-const PRIV_PATH = { tr: "/tr/gizlilik", en: "/en/privacy", de: "/de/datenschutz" };
 const files = new Map(); // Medienadresse → Zieldatei
 const asset = (u) => { if (!files.has(u)) { const m = u.match(/media\/([^/]+)\/(\d+)\.webp$/); files.set(u, m ? `bilder/${m[1].slice(0, 8)}-${m[2]}.webp` : u.replace(/^\//, "")); } return `${BASE}/${files.get(u)}`; };
 const tips = {}; let cssName = "";
@@ -27,8 +23,7 @@ function transform(html, u) {
   h = h.replace(/href="(\/(?:tr|en|de)(?:\/[^"?#]*)?)(\?[^"]*)?"/g, (_, x) => `href="${BASE}${x}/"`);
   h = h.replace(new RegExp(`${SITE}/(tr|en|de)((?:/[^"<?#]*)?)(?=["<])`, "g"), (_, l, r) => `${SITE}/${l}${r}/`);
   h = h.replace(/<div><form [\s\S]*?<\/form><\/div>/, `<div class="form-done"><h2>${FORM[lang][0]}</h2><p>${FORM[lang][1]}</p><a class="btn" data-tone="defne" href="mailto:${EMAIL}?subject=${encodeURIComponent("Görüşme isteği")}">${FORM[lang][2]}</a><p>${EMAIL}</p></div>`);
-  if (u === PRIV_PATH[lang]) { const [a, ...r] = PRIV[lang]; h = h.replace(/<div class="rich">[\s\S]*?<\/div>/, `<div class="rich">${a}${r.map(([t, x]) => `<h2>${t}</h2><p>${x}</p>`).join("")}</div>`); }
-  return h.replace("</head>", `<link rel="preload" href="${BASE}/fonts/chonburi-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${BASE}/site.css"></head>`).replace("</body>", `<script src="${BASE}/site.js" defer></script></body>`);
+  return h.replace("</head>", `<link rel="preload" href="${BASE}/fonts/chonburi-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${BASE}/site.css">${LIVE ? `<script src="${BASE}/live/early.js"></script>` : ""}</head>`).replace("</body>", `<script src="${BASE}/site.js" defer></script>${LIVE ? `<script src="${BASE}/live/boot.js" defer></script>` : ""}</body>`);
 }
 const seen = new Set(); const queue = ["/tr", "/en", "/de"]; let css = "";
 while (queue.length) {
@@ -52,5 +47,6 @@ const cp=$(".share button");if(cp){const L={tr:"Bağlantı kopyalandı",en:"Link
 const shell = (body, head = "") => `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Müberra Nutrition</title><link rel="icon" href="${BASE}/brand/icon.svg"><link rel="stylesheet" href="${BASE}/site.css">${head}</head><body>${body}</body></html>`;
 const pickLang = `<main class="lost wrap"><h1>Müberra Nutrition</h1><p><a href="${BASE}/tr/" lang="tr">Türkçe</a>, <a href="${BASE}/en/" lang="en">English</a>, <a href="${BASE}/de/" lang="de">Deutsch</a></p></main>`;
 const toLang = `<script>location.replace("${BASE}/"+((navigator.languages||[]).map(x=>x.slice(0,2)).find(x=>["tr","en","de"].includes(x))||"tr")+"/")</script>`;
-save("index.html", shell(pickLang, toLang)); save("404.html", shell(pickLang.replace("Müberra Nutrition</h1>", "404</h1>"))); save(".nojekyll", "");
+save("start.js", toLang.replace(/<\/?script>/g, ""));
+save("index.html", shell(pickLang, `<script src="${BASE}/start.js"></script>`)); if (!LIVE) save("404.html", shell(pickLang.replace("Müberra Nutrition</h1>", "404</h1>"))); save(".nojekyll", "");
 console.log(`${seen.size} Seiten, ${files.size} Dateien`);

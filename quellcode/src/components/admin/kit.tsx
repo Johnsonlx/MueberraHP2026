@@ -43,7 +43,8 @@ export async function shrink(file: File): Promise<File> {
     const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
     const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/webp", 0.88));
+    let blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/webp", 0.88));
+    if (blob?.type !== "image/webp") blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.9)); // Safari kann kein WebP schreiben
     return blob ? new File([blob], file.name, { type: blob.type }) : file;
   } catch { return file; }
 }

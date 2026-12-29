@@ -16,6 +16,10 @@ Getestet wurde der Produktions-Build gegen einen lokal laufenden Supabase-Stack:
 
 Dabei gefunden und behoben: Die Rolle neuer Benutzer wurde nicht übernommen. Bilder im Fließtext ließen sich nicht speichern. Der Texteditor blieb nach dem Laden leer. Der E-Mail-Versand konnte das Kontaktformular aufhalten.
 
+## Cloudflare-Fassung ohne Server
+
+`tests/e2e-static.ts` läuft gegen eine leere Datenbank mit beiden Migrationen: Login, abgelehnte Konten, Import, alle Bereiche, Bild-Upload im Browser (auch der Ersatzweg für Safari), Veröffentlichen, neuer Beitrag, Kontaktformular mit Begrenzung, Handyansicht, Ausfall von Supabase. Alle Prüfungen bestanden, ebenso die Rechteprüfung (`tests/rls.ts`) nach der zweiten Migration. Geprüft in Chromium, nicht auf einem echten iPhone.
+
 ## Nicht geprüft
 
 - Betrieb in der Supabase-Cloud und bei Vercel. Dafür fehlen Konten und Zugang.
