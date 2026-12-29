@@ -1,0 +1,46 @@
+/* Müberra Designsystem – Farben tragen türkische Namen aus Küche und Garten. */
+:root {
+  --gun: #f4f7f1;      /* Gün, Tageslicht: Seitengrund */
+  --nane: #cfe3c4;     /* Nane, Minze: helle Flächen */
+  --defne: #143b2c;    /* Defne, Lorbeer: Text und dunkle Flächen */
+  --defne-2: #23533f;
+  --kayisi: #f5a142;   /* Kayısı, Aprikose: Akzent und Punkte des Ü */
+  --nar: #8e1f3c;      /* Nar, Granatapfel: Fehler, seltene Betonung */
+  --beyaz: #ffffff;
+  --line: color-mix(in srgb, var(--defne) 22%, transparent);
+  --soft: color-mix(in srgb, var(--defne) 82%, var(--gun));
+  --display: "Chonburi", "Chonburi Fallback", "Times New Roman", serif;
+  --text: "Hanken Grotesk Variable", "Hanken Grotesk Variable Fallback", "Helvetica Neue", Arial, sans-serif;
+  --bowl: 0 0 999px 999px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--gun); color: var(--defne); font-family: var(--text); font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+img, svg { max-width: 100%; display: block; }
+img { height: auto; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+:focus-visible { outline: 3px solid var(--kayisi); outline-offset: 3px; box-shadow: 0 0 0 3px var(--defne); }
+main:focus { outline: none; }
+.dots { fill: var(--kayisi); }
+.err { color: var(--nar); font-weight: 600; font-size: .95rem; }
+
+/* Schalenknopf: oben gerade, unten rund */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 4px 34px 10px; border: 0; border-radius: 4px 4px 28px 28px; background: var(--defne); color: var(--gun); font-weight: 650; text-decoration: none; text-align: center; transition: border-radius .25s, background-color .2s; }
+.btn[data-tone="kayisi"] { background: var(--kayisi); color: var(--defne); }
+.btn.small { min-height: 44px; padding: 2px 22px 6px; border-radius: 3px 3px 22px 22px; }
+.btn:hover { border-radius: 28px; }
+.btn.small:hover { border-radius: 22px; }
+.btn:disabled { opacity: .6; cursor: progress; }
+.text-link { background: none; border: 0; padding: 10px 0; font-weight: 650; text-decoration: underline; text-decoration-color: var(--kayisi); text-decoration-thickness: 3px; text-underline-offset: 7px; }
+.text-link:hover { text-decoration-color: currentColor; }
+.field { display: grid; gap: 6px; align-content: start; }
+.field > span { font-weight: 600; }
+.field small { font-weight: 400; color: var(--soft); }
+.field input, .field textarea, .field select { width: 100%; min-height: 52px; padding: 11px 14px; border: 1.5px solid var(--soft); border-radius: 4px; background: var(--beyaz); }
+.field textarea { line-height: 1.5; resize: vertical; }
+[aria-invalid="true"] { border-color: var(--nar) !important; border-width: 2px !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
