@@ -1,0 +1,7 @@
+{
+  // Cloudflare liefert nur den Ordner "cloudflare" aus. Der Name muss dem Projektnamen bei Cloudflare entsprechen.
+  "name": "mueberra-nutrition",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./cloudflare", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" }
+}

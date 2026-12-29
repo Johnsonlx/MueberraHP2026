@@ -2,14 +2,14 @@
 
 Bestehende Supabase-Projekte werden nirgends benötigt oder berührt.
 
-## 0. Gewählter Betrieb: Cloudflare Pages und Supabase, ohne eigenen Server
+## 0. Gewählter Betrieb: Cloudflare und Supabase, ohne eigenen Server
 
 Der Ordner `cloudflare/` im Repository enthält die fertige Website samt Dashboard unter `/admin/`. Cloudflare liefert ihn aus, alles Weitere erledigt der Browser direkt mit Supabase. Einen geheimen Schlüssel braucht diese Fassung nirgends; die Rechte prüft allein die Datenbank (Row Level Security).
 
 1. **Supabase, SQL Editor:** beide Dateien aus `supabase/migrations/` nacheinander je einmal ausführen.
 2. **Supabase, Authentication → Users → Add user:** eigenes Konto mit „Auto Confirm User“ anlegen.
 3. **Supabase, SQL Editor:** das Konto freischalten: `update public.profiles set role = 'admin', active = true, name = 'Name' where email = 'name@beispiel.de';`
-4. **Cloudflare, Workers & Pages → Pages → Git-Repository:** Produktionsbranch `main`, Build-Befehl leer, Ausgabeverzeichnis `cloudflare`.
+4. **Cloudflare, Workers & Pages → Create application → Git-Repository:** Name `mueberra-nutrition`, Build command leer, Deploy command `npx wrangler deploy`. Den Rest regelt `wrangler.jsonc` im Hauptordner des Repositorys.
 5. `/admin/` öffnen, anmelden, „Inhalte laden“ drücken.
 
 **Änderungen im Dashboard** sind sofort öffentlich. Jede Seite vergleicht beim Öffnen eine Prüfsumme mit Supabase und lädt nur bei Unterschied nach. Fällt Supabase aus, bleibt der ausgelieferte Stand lesbar. Suchmaschinen und Link-Vorschauen sehen den Stand der Dateien; nach größeren Änderungen deshalb neu erzeugen:
