@@ -31,9 +31,6 @@ export default {
     const url = new URL(req.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (url.pathname !== "/api/translate") return json({ error: "not_found" }, 404);
-    if (req.method === "GET") { // vorübergehender Selbsttest, wird nach der Prüfung entfernt
-      try { const src = [{ text: "Wie viel Wasser soll ich trinken?" }, { text: "Für gesunde Erwachsene sind <g1>etwa 1,5 Liter</g1> am Tag ein guter Richtwert.", max: 120 }]; return json({ tr: await translate(env.AI, "de", "tr", src), en: await translate(env.AI, "de", "en", src) }); } catch (e) { return json({ error: String(e?.message ?? e) }, 502); }
-    }
     if (req.method !== "POST") return json({ error: "method" }, 405);
     const auth = req.headers.get("authorization") ?? "";
     if (!/^Bearer [\w.-]+$/.test(auth)) return json({ error: "forbidden" }, 401);
