@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { buildSnapshot, itemTitle, KINDS, type ItemData, type Kind } from "@/config/content";
+import { buildSnapshot, isCustom, isFixed, itemTitle, KINDS, type ItemData, type Kind } from "@/config/content";
 import { isLang, LANGS } from "@/config/languages";
+import { isReserved } from "@/config/routes";
 import { SETTINGS } from "@/config/settings";
 import type { AdminKey } from "@/i18n/admin";
 import { requireAction, type Role } from "@/server/auth";
@@ -87,15 +88,25 @@ export async function setUiLang(lang: string) {
 export async function createItem(kind: string): Promise<Result<{ id: string }>> {
   return run(async () => {
     const { db } = await requireAction("edit");
-    const k = z.enum(KINDS).exclude(["page"]).parse(kind);
+    const k = z.enum(KINDS).parse(kind); const page = k === "page";
     const { data: last } = await db.from("content_items").select("sort").eq("kind", k).order("sort", { ascending: false }).limit(1).maybeSingle();
-    const row = check(await db.from("content_items").insert({ kind: k, sort: (last?.sort ?? 0) + 1, data: { shared: {}, tr: {}, en: {}, de: {} } }).select("id").single());
+    const row = check(await db.from("content_items").insert({ kind: k, ...(page ? { key: `x-${randomUUID().slice(0, 8)}` } : {}), sort: (last?.sort ?? 0) + 1, data: { shared: page ? { place: "menu" } : {}, tr: {}, en: {}, de: {} } }).select("id").single());
     return { ok: true, id: row!.id as string };
   });
 }
+/** Feste Seiten lassen sich weder ausblenden noch löschen, selbst angelegte schon. */
+const NOT_FIXED = "kind.neq.page,key.like.x-*";
 async function loadItem(db: Awaited<ReturnType<typeof requireAction>>["db"], id: string) {
   const it = check(await db.from("content_items").select("id,kind,key,data,version").eq("id", uuid.parse(id)).single());
   return it as { id: string; kind: Kind; key: string | null; data: ItemData; version: number };
+}
+/** Für die Sammelübersetzung im Dashboard */
+export async function readItem(id: string): Promise<Result<{ kind: Kind; key: string | null; data: ItemData; version: number; clean: boolean }>> {
+  return run(async () => {
+    const { db } = await requireAction("edit"); const it = await loadItem(db, id);
+    const p = check(await db.from("content_items").select("published_version").eq("id", id).single());
+    return { ok: true, kind: it.kind, key: it.key, data: it.data, version: it.version, clean: p!.published_version === it.version };
+  });
 }
 export async function saveItem(id: string, data: unknown, version: number, autosave: boolean): Promise<Result<{ version: number }>> {
   return run(async () => {
@@ -111,6 +122,7 @@ export async function publishItem(id: string, version: number, publishAt: string
     const { db } = await requireAction("edit");
     const it = await loadItem(db, id);
     if (it.version !== version) return fail("eConflict");
+    if (isCustom(it.key) && LANGS.some((l) => isReserved(l, String(it.data[l]?.slug ?? "")))) return fail("eSlug");
     const snap = buildSnapshot(it.kind, it.key, it.data);
     if ("error" in snap) return fail(snap.error === "shared" ? "eShared" : "eLangs");
     // Ohne Datum bleibt das bisherige Veröffentlichungsdatum erhalten. Was schon online ist, darf nicht in die Zukunft rutschen.
@@ -125,10 +137,10 @@ export async function publishItem(id: string, version: number, publishAt: string
   });
 }
 export async function unpublishItem(id: string): Promise<Result> {
-  return run(async () => { const { db } = await requireAction("edit"); const it = await loadItem(db, id); if (it.kind === "page" && it.key !== "terms") return fail("eForbidden"); check(await db.rpc("unpublish_item", { p_id: id })); refreshSite(); return { ok: true }; });
+  return run(async () => { const { db } = await requireAction("edit"); const it = await loadItem(db, id); if (isFixed(it.kind, it.key) && it.key !== "terms") return fail("eForbidden"); check(await db.rpc("unpublish_item", { p_id: id })); refreshSite(); return { ok: true }; });
 }
 export async function setVisible(id: string, visible: boolean): Promise<Result> {
-  return run(async () => { const { db } = await requireAction("edit"); check(await db.from("content_items").update({ visible: visible === true }).eq("id", uuid.parse(id)).neq("kind", "page")); refreshSite(); return { ok: true }; });
+  return run(async () => { const { db } = await requireAction("edit"); check(await db.from("content_items").update({ visible: visible === true }).eq("id", uuid.parse(id)).or(NOT_FIXED)); refreshSite(); return { ok: true }; });
 }
 export async function setTrashed(id: string, trashed: boolean): Promise<Result> {
   return run(async () => {
@@ -138,7 +150,7 @@ export async function setTrashed(id: string, trashed: boolean): Promise<Result> 
       const { lang } = await ui();
       if (users.length) return fail("catInUse", users.slice(0, 4).map((u) => itemTitle(u.kind as Kind, u.key, u.data as ItemData, lang)).join(", "));
     }
-    check(await db.from("content_items").update(trashed ? { deleted_at: new Date().toISOString(), published_version: null, publish_at: null } : { deleted_at: null }).eq("id", uuid.parse(id)).neq("kind", "page"));
+    check(await db.from("content_items").update(trashed ? { deleted_at: new Date().toISOString(), published_version: null, publish_at: null } : { deleted_at: null }).eq("id", uuid.parse(id)).or(NOT_FIXED));
     refreshSite(); return { ok: true };
   });
 }

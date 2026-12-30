@@ -2,14 +2,36 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createItem, purgeItem, reorder, setTrashed } from "@/actions/admin";
-import type { LangState } from "@/config/content";
+import { createItem, publishItem, purgeItem, readItem, reorder, saveItem, setTrashed } from "@/actions/admin";
+import { fieldsFor, langState, type LangState } from "@/config/content";
+import { translateItem, TranslateError, translator } from "@/lib/translate";
+import type { AdminKey } from "@/i18n/admin";
 import { LANGS, type Lang } from "@/config/languages";
 import { useKit } from "./kit";
 export interface Row { id: string; title: string; status: string; statusLabel: string; langs: Record<Lang, LangState>; changed: string; img?: string }
 export function CreateButton({ kind, label, primary }: { kind: string; label: string; primary?: boolean }) {
   const { report } = useKit(); const router = useRouter(); const [busy, setBusy] = useState(false);
   return <button type="button" className={primary ? "b primary" : "b"} disabled={busy} onClick={async () => { setBusy(true); const r = await createItem(kind); if (report(r) && r.ok) router.push(`/admin/edit/${r.id}`); else setBusy(false); }}>{label}</button>;
+}
+/** Ergänzt fehlende Sprachen bei allen veröffentlichten Einträgen. Einträge mit offenen Änderungen werden nur gespeichert, nicht veröffentlicht. */
+export function TranslateAll({ ids }: { ids: string[] }) {
+  const { d, toast, report } = useKit(); const router = useRouter(); const [n, setN] = useState(-1);
+  if (!translator.run) return null;
+  const go = async () => {
+    let done = 0;
+    try {
+      for (const [k, id] of ids.entries()) {
+        setN(k); const it = await readItem(id); if (!report(it) || !it.ok) break;
+        const st = (l: Lang) => langState(fieldsFor(it.kind, it.key), it.data, l) === "complete"; const from = LANGS.find(st); if (!from) continue;
+        const s = await saveItem(id, await translateItem(it.kind, it.key, it.data, from, LANGS.filter((l) => !st(l))), it.version, false); if (!report(s) || !s.ok) break;
+        if (it.clean && !report(await publishItem(id, s.version, null))) break;
+        done++;
+      }
+      if (done) toast(d.trAllDone.replace("{n}", String(done)));
+    } catch (e) { console.error(e); toast(d[(e instanceof TranslateError ? e.message : "eTranslate") as AdminKey], true); }
+    setN(-1); router.refresh();
+  };
+  return <p><button type="button" className="b primary" disabled={n >= 0} onClick={go}>{n >= 0 ? `${d.trBusy} ${n + 1} / ${ids.length}` : d.trAll}</button> <small className="muted">{d.trNote}</small></p>;
 }
 export function LangDots({ langs }: { langs: Record<Lang, LangState> }) { const { d } = useKit(); return <span className="dots-l">{LANGS.map((l) => <span key={l} title={d[langs[l] === "empty" ? "emptyLang" : langs[l]]}><i className="ldot" data-s={langs[l]} />{l.toUpperCase()}<span className="vh"> {d[langs[l] === "empty" ? "emptyLang" : langs[l]]}</span></span>)}</span>; }
 export function ItemList({ rows, sortable, trash, canEdit, isAdmin }: { rows: Row[]; sortable: boolean; trash: boolean; canEdit: boolean; isAdmin: boolean }) {

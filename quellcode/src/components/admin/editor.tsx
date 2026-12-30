@@ -2,8 +2,10 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadRevision, publishItem, saveItem, setTrashed, setVisible, unpublishItem } from "@/actions/admin";
-import { buildSnapshot, docText, fieldsFor, isEmpty, itemTitle, langState, slugify, type Field, type ItemData, type Kind } from "@/config/content";
+import { buildSnapshot, docText, fieldsFor, isEmpty, isFixed, itemTitle, langState, slugify, type Field, type ItemData, type Kind } from "@/config/content";
 import { LANGS, LANG_NAMES, LOCALES, type Lang } from "@/config/languages";
+import { others, translateItem, TranslateError, translator } from "@/lib/translate";
+import type { AdminKey } from "@/i18n/admin";
 import { useKit, type AdminMedia } from "./kit";
 import { MediaPicker } from "./media";
 import { RichEditor } from "./rich-editor";
@@ -21,6 +23,9 @@ export function Editor({ item, media, refs, revisions, startLang }: { item: Edit
   const fields = useMemo(() => fieldsFor(item.kind, item.key), [item.kind, item.key]);
   const [published, setPublished] = useState(item.published_version); const [version, setVersion] = useState(item.version); const [pubAt, setPubAt] = useState(item.publish_at);
   useEffect(() => { setAt(localInput(pubAt)); }, [pubAt]);
+
+  const fixed = isFixed(item.kind, item.key); const canTr = !!translator.run; const [auto, setAuto] = useState(true); const [trBusy, setTrBusy] = useState(false);
+  const [touched, setTouched] = useState<Partial<Record<Lang, string[]>>>({}); // geänderte Felder je Sprache seit dem Öffnen
 
   const save = useCallback(async (auto: boolean): Promise<boolean> => {
     const r = ref.current;
@@ -48,12 +53,22 @@ export function Editor({ item, media, refs, revisions, startLang }: { item: Edit
     const part = { ...cur[l], [f.name]: v };
     // Webadresse folgt dem Titel, solange nichts veröffentlicht ist und sie nicht von Hand geändert wurde.
     if (f.name === "title" && published === null && fields.some((x) => x.name === "slug")) { const old = slugify(String(cur[l]?.title ?? ""), l); if (!part.slug || part.slug === old) part.slug = slugify(String(v), l); }
-    change({ ...cur, [l]: part });
+    change({ ...cur, [l]: part }); setTouched((t) => t[l]?.includes(f.name) ? t : { ...t, [l]: [...(t[l] ?? []), f.name] });
   };
   const live = published !== null; const scheduled = live && !!pubAt && new Date(pubAt) > new Date(); const changed = live && (published !== version || state !== "saved");
   const snap = buildSnapshot(item.kind, item.key, data);
   const act = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch { kit.toast(d.eServer, true); } setBusy(false); };
+  const ready = LANGS.filter((l) => langState(fields, data, l) === "complete"); const lacking = LANGS.filter((l) => !ready.includes(l));
+  const source = ready.includes(lang) ? lang : ready[0]; const willTr = canTr && auto && !!source && lacking.length > 0;
+  const touchedLangs = LANGS.filter((l) => touched[l]?.length); const sync = canTr && !lacking.length && touchedLangs.length === 1 && touched[touchedLangs[0]]!.some((n) => n !== "slug") ? touchedLangs[0] : null;
+  const translate = async (from: Lang, targets: Lang[], only?: Set<string>) => {
+    setTrBusy(true);
+    try { change(await translateItem(item.kind, item.key, ref.current.data, from, targets, only)); setEpoch((n) => n + 1); setTouched({}); return true; }
+    catch (e) { console.error(e); kit.toast(d[(e instanceof TranslateError ? e.message : "eTranslate") as AdminKey], true); return false; }
+    finally { setTrBusy(false); }
+  };
   const publish = () => act(async () => {
+    if (willTr && !(await translate(source, lacking))) return;
     if (!(await save(false))) return;
     const iso = at && at !== localInput(pubAt) ? new Date(at).toISOString() : null;
     const r = await publishItem(item.id, ref.current.version, iso); const future = !!iso && new Date(iso) > new Date() && !(live && !scheduled);
@@ -75,14 +90,20 @@ export function Editor({ item, media, refs, revisions, startLang }: { item: Edit
         <div className="panel stick">
           <p className="ed-state"><span className="tag" data-s={!live ? "draft" : scheduled ? "scheduled" : changed ? "changed" : "live"}>{!live ? d.sDraft : scheduled ? d.sScheduled : changed ? d.sChanged : d.sLive}</span><span role="status" className="muted">{{ saved: d.saved, dirty: d.unsaved, saving: d.saving, error: d.unsaved }[state]}</span></p>
           <p className="muted">{d.autosaveNote}</p>
-          {item.kind !== "page" && <label className="field"><span>{d.schedule}</span><input type="datetime-local" value={at} max={live && !scheduled ? localInput(new Date().toISOString()) : undefined} onChange={(e) => setAt(e.target.value)} />{!(live && !scheduled) && <small>{d.scheduleHelp}</small>}</label>}
-          {"langs" in snap ? snap.langs.length < 3 && <p className="hint">{d.publishLangs.replace("{l}", snap.langs.map((l) => LANG_NAMES[l]).join(", "))}</p> : <p className="hint">{snap.error === "shared" ? d.eShared : d.eLangs}</p>}
-          <button type="button" className="b primary full" disabled={busy || "error" in snap} onClick={publish}>{live ? d.publishChanges : d.publish}</button>
+          {!fixed && <label className="field"><span>{d.schedule}</span><input type="datetime-local" value={at} max={live && !scheduled ? localInput(new Date().toISOString()) : undefined} onChange={(e) => setAt(e.target.value)} />{!(live && !scheduled) && <small>{d.scheduleHelp}</small>}</label>}
+          {canTr && (lacking.length > 0 || sync) && <div className="hint tr-box">
+            {lacking.length > 0 && <><label className="switch"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /><span>{d.trAuto}</span></label>
+              {willTr && <p>{d.trWill.replace("{l}", lacking.map((l) => LANG_NAMES[l]).join(", "))}</p>}
+              {source && <button type="button" className="b" disabled={busy || trBusy} onClick={async () => { if (await translate(source, lacking)) kit.toast(d.trDone); }}>{trBusy ? d.trBusy : d.trNow}</button>}</>}
+            {sync && <><p>{d.trSync.replace("{l}", LANG_NAMES[sync])}</p><button type="button" className="b" disabled={busy || trBusy} onClick={async () => { if (await translate(sync, others(sync), new Set(touched[sync]))) kit.toast(d.trDone); }}>{trBusy ? d.trBusy : d.trSyncGo}</button></>}
+            <small>{d.trNote}</small></div>}
+          {willTr ? null : "langs" in snap ? snap.langs.length < 3 && <p className="hint">{d.publishLangs.replace("{l}", snap.langs.map((l) => LANG_NAMES[l]).join(", "))}</p> : <p className="hint">{snap.error === "shared" ? d.eShared : d.eLangs}</p>}
+          <button type="button" className="b primary full" disabled={busy || trBusy || ("error" in snap && !(snap.error === "langs" && willTr))} onClick={publish}>{trBusy ? d.trBusy : live ? d.publishChanges : d.publish}</button>
           <div className="row"><button type="button" className="b" disabled={busy || state === "saving"} onClick={() => act(async () => { if (ref.current.stale ? await save(false) : true) kit.toast(d.saved); })}>{d.save}</button><button type="button" className="b" disabled={busy} onClick={preview}>{d.preview}</button></div>
-          {(item.kind !== "page" || item.key === "terms") && live && <button type="button" className="b ghost" disabled={busy} onClick={() => act(async () => { if (await kit.confirm(d.unpublishAsk, d.unpublish) && kit.report(await unpublishItem(item.id), "unpublishedOk")) { setPublished(null); setPubAt(null); router.refresh(); } })}>{d.unpublish}</button>}
+          {(!fixed || item.key === "terms") && live && <button type="button" className="b ghost" disabled={busy} onClick={() => act(async () => { if (await kit.confirm(d.unpublishAsk, d.unpublish) && kit.report(await unpublishItem(item.id), "unpublishedOk")) { setPublished(null); setPubAt(null); router.refresh(); } })}>{d.unpublish}</button>}
         </div>
         {common.length > 0 && <fieldset className="panel"><legend>{d.common}</legend>{common.map((f) => <FieldInput key={`${f.name}-${epoch}`} f={f} value={data.shared?.[f.name]} lang={lang} media={media} refs={refs} onChange={(v) => set(f, v)} />)}</fieldset>}
-        {item.kind !== "page" && <div className="panel"><VisibleSwitch id={item.id} visible={item.visible} /><button type="button" className="b danger-text" onClick={() => act(async () => { if (await kit.confirm(d.trashAsk, d.toTrash) && kit.report(await setTrashed(item.id, true))) { ref.current.stale = false; router.push(`/admin/content/${item.kind}`); router.refresh(); } })}>{d.toTrash}</button></div>}
+        {!fixed && <div className="panel"><VisibleSwitch id={item.id} visible={item.visible} /><button type="button" className="b danger-text" onClick={() => act(async () => { if (await kit.confirm(d.trashAsk, d.toTrash) && kit.report(await setTrashed(item.id, true))) { ref.current.stale = false; router.push(item.kind === "page" ? "/admin/pages" : `/admin/content/${item.kind}`); router.refresh(); } })}>{d.toTrash}</button></div>}
         <details className="panel hist"><summary>{d.history}</summary><ol>{revisions.map((r) => <li key={r.id}><div><time dateTime={r.at}>{new Intl.DateTimeFormat(LOCALES[kit.lang], { dateStyle: "medium", timeStyle: "short" }).format(new Date(r.at))}</time><span className="muted">{r.action === "autosave" ? d.aAutosave : d.aSave}{r.by && `, ${r.by}`}</span></div>
           <button type="button" className="link" onClick={async () => { if (!(await kit.confirm(d.restoreAsk, d.restoreThis))) return; await save(false); const x = await loadRevision(item.id, r.id); if (kit.report(x) && x.ok) { change(x.data); setEpoch((n) => n + 1); kit.toast(d.restoredOk); } }}>{d.restoreThis}</button></li>)}</ol></details>
       </div>

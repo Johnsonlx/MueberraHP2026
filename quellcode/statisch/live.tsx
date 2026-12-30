@@ -25,7 +25,7 @@ let root: Root | null = null; let repo: Repo;
 async function show(scroll: boolean) {
   const s = location.pathname.split("/").filter(Boolean).map(decodeURIComponent); const lang = isLang(s[0]) ? s[0] : "tr";
   nav.path = isLang(s[0]) ? location.pathname : "/tr"; const route = parseRoute(lang, s.slice(1)); const page = route && (await resolve(lang, route, repo));
-  const cur = !route ? undefined : route.page === "service" ? "services" : route.page === "article" || route.page === "topic" ? "journal" : route.page;
+  const cur = !route ? undefined : route.page === "service" ? "services" : route.page === "article" || route.page === "topic" ? "journal" : route.page === "custom" ? undefined : route.page;
   const node: ReactNode = page ? await Shell({ lang, repo, alternates: page.alternates, current: cur as PageKey, hideCta: cur === "contact", children: page.body }) : <SiteNotFound />;
   document.documentElement.lang = lang;
   if (page) { document.title = page.title.includes("Müberra") ? page.title : `${page.title} | Müberra Nutrition`; document.querySelector('meta[name="description"]')?.setAttribute("content", page.description); }

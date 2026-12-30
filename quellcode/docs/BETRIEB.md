@@ -19,6 +19,12 @@ NEXT_PUBLIC_SITE_URL=https://ADRESSE npm run build && npm start
 node statisch/build.mjs ../cloudflare https://ADRESSE https://PROJEKT.supabase.co ÖFFENTLICHER_SCHLÜSSEL "postgres://…lokale Datenbank…"
 ```
 
+**Übersetzung:** `worker/index.js` nimmt Texte aus dem Dashboard an und übersetzt sie mit Cloudflare Workers AI. Nur Konten mit Bearbeitungsrecht dürfen das. Auf dem kostenlosen Plan gilt ein Tageskontingent; ist es aufgebraucht, meldet das Dashboard dies und die Übersetzung geht am nächsten Tag wieder. Quellenangaben werden nicht übersetzt. Vorlage der Datei: `statisch/worker/index.js`.
+
+**Nur das Programm erneuern:** Mit `NUR_PROGRAMM=1` vor `node statisch/build.mjs …` bleiben die erzeugten Seiten unverändert; nur Dashboard und Live-Ansicht werden ersetzt.
+
+**Eigene Seiten:** Einträge der Art `page` mit einem Schlüssel, der mit `x-` beginnt. Adressen fester Bereiche sind gesperrt.
+
 **Unterschiede zur Server-Fassung:** Weitere Benutzer werden in Supabase angelegt und danach unter „Benutzer“ im Dashboard freigeschaltet. Bei neuen Anfragen kommt keine E-Mail; sie stehen im Dashboard. Vergessenes Passwort: im SQL Editor `update auth.users set encrypted_password = extensions.crypt('NEUES PASSWORT', extensions.gen_salt('bf')) where email = 'name@beispiel.de';` ausführen, danach die Abfrage dort löschen und das Passwort im Dashboard unter „Mein Konto“ nochmals ändern.
 
 Die folgenden Abschnitte beschreiben den Betrieb mit eigenem Server.

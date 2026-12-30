@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CreateButton } from "@/components/admin/lists";
+import { CreateButton, TranslateAll } from "@/components/admin/lists";
 import { fieldsFor, itemTitle, langState, type ItemData, type Kind } from "@/config/content";
 import { LANGS, LANG_NAMES, LOCALES } from "@/config/languages";
 import { SETTINGS } from "@/config/settings";
@@ -31,7 +31,7 @@ export default async function Dashboard() {
       <div className="dash">
         {open.length > 0 && <section className="panel warnbox"><h2>{d.openPoints}</h2><ul className="dots-list">{open.map((o) => <li key={o.label}><Link href={o.href}>{o.label}</Link></li>)}</ul></section>}
         <section className="panel"><h2>{d.langStatus}</h2>{LANGS.map((l) => { const a = live.filter((i) => st(i, l) === "complete").length; return <div key={l} className="lbar"><span>{LANG_NAMES[l]}</span><progress max={live.length || 1} value={a} /><small>{d.langComplete.replace("{a}", String(a)).replace("{b}", String(live.length))}</small></div>; })}
-          <h3>{d.missing}</h3>{missing.length ? <ul className="plain">{missing.slice(0, 8).map(({ i, m }) => <li key={i.id}><Link href={`/admin/edit/${i.id}?lang=${m[0]}`}>{titleOf(i, lang) || d.untitled}</Link><span className="muted">{m.map((x) => x.toUpperCase()).join(", ")}</span></li>)}</ul> : <p className="muted">{d.noneMissing}</p>}</section>
+          <h3>{d.missing}</h3>{missing.length ? <ul className="plain">{missing.slice(0, 8).map(({ i, m }) => <li key={i.id}><Link href={`/admin/edit/${i.id}?lang=${m[0]}`}>{titleOf(i, lang) || d.untitled}</Link><span className="muted">{m.map((x) => x.toUpperCase()).join(", ")}</span></li>)}</ul> : <p className="muted">{d.noneMissing}</p>}{edit && missing.length > 0 && <TranslateAll ids={missing.map((x) => x.i.id)} />}</section>
         <section className="panel"><h2>{d.recent}</h2><ul className="plain">{recent.map((i) => <li key={i.id}><Link href={edit ? `/admin/edit/${i.id}` : "/admin"}>{titleOf(i, lang) || d.untitled}</Link><span className="muted">{KIND_NAMES[i.kind][lang]}, {d[STATUS_KEY[statusOf(i)]]}</span></li>)}</ul></section>
         <section className="panel"><h2>{d.activity}</h2>{log.data?.length ? <ul className="plain">{log.data.map((a) => { const p = a.profiles as unknown as { name: string; email: string } | null; const it = items.find((i) => i.id === a.entity_id); return <li key={a.id}><span>{it ? itemTitle(it.kind as Kind, it.key, it.data as ItemData, lang) || d.untitled : entityName(a.entity, lang)}: {actionName(a.action, lang)}</span><span className="muted">{p?.name || p?.email || "System"}, {f.format(new Date(a.created_at))}</span></li>; })}</ul> : <p className="muted">{d.noRecent}</p>}</section>
         <section className="panel"><h2>{d.socialOverview}</h2>{social.length ? <ul className="plain">{social.map((i) => <li key={i.id}><Link href={`/admin/edit/${i.id}`}>{titleOf(i, lang) || d.untitled}</Link><span className="muted">{String(i.data.shared?.platform ?? "")} {d[STATUS_KEY[statusOf(i)]]}</span></li>)}</ul> : <p className="muted">{d.noSocial}</p>}</section>

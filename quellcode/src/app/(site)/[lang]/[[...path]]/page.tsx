@@ -36,7 +36,7 @@ export default async function Page(p: Props) {
   const r = await load(p);
   if (!r) notFound();
   const { lang, route, page } = r;
-  const current = route.page === "service" ? "services" : route.page === "article" || route.page === "topic" ? "journal" : route.page;
+  const current = route.page === "service" ? "services" : route.page === "article" || route.page === "topic" ? "journal" : route.page === "custom" ? undefined : route.page;
   return (
     <Shell lang={lang} repo={publishedRepo} alternates={page.alternates} current={current} hideCta={route.page === "contact"}>
       {page.body}

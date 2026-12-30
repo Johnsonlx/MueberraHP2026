@@ -139,6 +139,20 @@ export const PAGE_FIELDS: Record<string, Field[]> = {
     f("disclaimer", "area", l("Sağlık notu", "Health note", "Gesundheitshinweis"), { ...req, group: g.footer, max: 400 }),
   ],
 };
+/** Selbst angelegte Seiten: Eintrag der Art "page" mit einem Schlüssel, der mit "x-" beginnt. */
+export const isCustom = (key?: string | null) => !!key?.startsWith("x-");
+export const isFixed = (kind: Kind, key?: string | null) => kind === "page" && !isCustom(key);
+const CUSTOM_FIELDS: Field[] = [
+  f("title", "text", TITLE, { ...req, max: 60 }), slug,
+  f("lead", "area", INTRO, { ...req, max: 400 }),
+  f("body", "rich", TEXT, req),
+  shared("place", "select", l("Bağlantı nerede görünsün?", "Where should the link appear?", "Wo soll der Link erscheinen?"), { required: true, options: [
+    { value: "menu", label: l("Menü ve alt bilgi", "Navigation and footer", "Menü und Fußbereich") },
+    { value: "footer", label: l("Yalnızca alt bilgi", "Footer only", "Nur Fußbereich") },
+    { value: "none", label: l("Hiçbir yerde, yalnızca doğrudan bağlantı", "Nowhere, direct link only", "Nirgends, nur über die direkte Adresse") },
+  ] }),
+  shared("image", "image", IMAGE), TONE, ...seo(),
+];
 export const PAGE_NAMES: Record<string, L10n> = {
   home: l("Ana sayfa", "Home", "Startseite"), about: l("Hakkımda", "About", "Über mich"),
   services: l("Hizmetler sayfası", "Services page", "Leistungsseite"), journal: l("Dergi sayfası", "Journal page", "Magazinseite"),
@@ -186,7 +200,7 @@ export const KIND_FIELDS: Record<Exclude<Kind, "page">, Field[]> = {
 };
 
 export const fieldsFor = (kind: Kind, key?: string | null): Field[] =>
-  kind === "page" ? PAGE_FIELDS[key ?? ""] ?? [] : KIND_FIELDS[kind];
+  isCustom(key) ? CUSTOM_FIELDS : kind === "page" ? PAGE_FIELDS[key ?? ""] ?? [] : KIND_FIELDS[kind];
 
 export function docText(d: unknown): string {
   const n = d as Doc | null | undefined;
@@ -213,13 +227,13 @@ export function buildSnapshot(kind: Kind, key: string | null, data: ItemData): {
   const fields = fieldsFor(kind, key);
   if (missingShared(fields, data).length) return { error: "shared" };
   const langs = LANGS.filter((x) => langState(fields, data, x) === "complete");
-  if (langs.length === 0 || (kind === "page" && langs.length < LANGS.length)) return { error: "langs" };
+  if (langs.length === 0 || (isFixed(kind, key) && langs.length < LANGS.length)) return { error: "langs" };
   const snapshot: ItemData = { shared: data.shared ?? {} };
   for (const x of langs) snapshot[x] = data[x];
   return { snapshot, langs };
 }
 export const itemTitle = (kind: Kind, key: string | null, data: ItemData, lang: Lang): string => {
-  if (kind === "page") return PAGE_NAMES[key ?? ""]?.[lang] ?? key ?? "";
+  if (isFixed(kind, key)) return PAGE_NAMES[key ?? ""]?.[lang] ?? key ?? "";
   const pick = (x: Lang) => (data[x]?.title ?? data[x]?.question ?? data[x]?.caption ?? data[x]?.quote) as string | undefined;
   return pick(lang) || LANGS.map(pick).find(Boolean) || "";
 };

@@ -1,7 +1,11 @@
 {
-  // Cloudflare liefert nur den Ordner "cloudflare" aus. Der Name muss dem Projektnamen bei Cloudflare entsprechen.
+  // Cloudflare liefert den Ordner "cloudflare" aus. Der Name muss dem Projektnamen bei Cloudflare entsprechen.
   "name": "mueberra-nutrition",
+  "main": "worker/index.js", // nur für die Übersetzung im Dashboard, siehe quellcode/statisch/worker
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "assets": { "directory": "./cloudflare", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" }
+  "assets": { "directory": "./cloudflare", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "ai": { "binding": "AI" },
+  // Beide Werte sind öffentlich und stehen auch in der Website
+  "vars": { "SUPABASE_URL": "https://jaigiwwqzxqgfpubhivs.supabase.co", "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ZZGAGU176khnuKAjBCxzow_AHAcNUHf" }
 }

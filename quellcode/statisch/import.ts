@@ -2,11 +2,13 @@
 import { userClient } from "@/server/supabase";
 interface Seed { media: { id: string; path: string; widths: number[] }[]; items: { id: string; key: string | null; [k: string]: unknown }[]; published: { item_id: string; key: string | null; data: unknown; publish_at: string }[]; settings: Record<string, unknown> }
 export async function needsImport() { const { count, error } = await (await userClient()).from("content_published").select("item_id", { count: "exact", head: true }).eq("kind", "page").eq("key", "home"); return !error && count === 0; }
-export async function runImport(step: (s: string) => void) {
-  const db = await userClient(); const seed: Seed = await (await fetch("/admin/seed/seed.json")).json(); const total = seed.media.length + seed.items.length; let n = 0; const tick = () => step(`${++n} / ${total}`);
+/** Zweites Paket: Kategorien und Bilder. Der zuletzt angelegte Eintrag dient als Merkmal, auch wenn er im Papierkorb liegt. */
+export async function needsExtra() { const { count, error } = await (await userClient()).from("content_items").select("id", { count: "exact", head: true }).eq("kind", "faq_category").eq("key", "gizlilik"); return !error && count === 0; }
+export async function runImport(step: (s: string) => void, base = "/admin/seed") {
+  const db = await userClient(); const seed: Seed = await (await fetch(`${base}/seed.json`)).json(); const total = seed.media.length + seed.items.length; let n = 0; const tick = () => step(`${++n} / ${total}`);
   const fine = (e: { message: string; code?: string } | null) => { if (e && e.code !== "23505" && !/exists|duplicate/i.test(e.message)) throw new Error(e.message); };
   for (const m of seed.media) {
-    for (const w of m.widths) { const b = await (await fetch(`/admin/seed/${m.path}-${w}.webp`)).blob(); fine((await db.storage.from("media").upload(`${m.path}/${w}.webp`, b, { contentType: "image/webp", cacheControl: "31536000" })).error); }
+    for (const w of m.widths) { const b = await (await fetch(`${base}/${m.path}-${w}.webp`)).blob(); fine((await db.storage.from("media").upload(`${m.path}/${w}.webp`, b, { contentType: "image/webp", cacheControl: "31536000" })).error); }
     fine((await db.from("media").insert(m)).error); tick();
   }
   const pub = new Map(seed.published.map((p) => [p.item_id, p]));

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { docText } from "@/config/content";
+import { docText, isCustom } from "@/config/content";
 import { LANGS, LANG_NAMES, LOCALES, type L10n, type Lang } from "@/config/languages";
 import { href, type PageKey, type Route } from "@/config/routes";
 import type { PublicSettings } from "@/config/settings";
@@ -18,7 +18,7 @@ const pic = (c: Ctx, id: unknown) => (typeof id === "string" ? c.media.get(id) :
 const cut = (s: string, n = 158) => (s.length <= n ? s : `${s.slice(0, s.lastIndexOf(" ", n))}…`);
 const pair = (s: string) => s.split("|").map((x) => x.trim());
 const allLangs = (page: PageKey): L10n => ({ tr: href("tr", { page }), en: href("en", { page }), de: href("de", { page }) });
-const itemAlternates = (i: Item, page: "service" | "article" | "topic"): Partial<L10n> =>
+const itemAlternates = (i: Item, page: "service" | "article" | "topic" | "custom"): Partial<L10n> =>
   Object.fromEntries(LANGS.filter((l) => i.data[l]?.slug).map((l) => [l, href(l, { page, slug: String(i.data[l]!.slug) })]));
 
 export async function resolve(lang: Lang, route: Route, repo: Repo): Promise<Resolved | null> {
@@ -45,6 +45,14 @@ export async function resolve(lang: Lang, route: Route, repo: Repo): Promise<Res
     const v = values(i, lang);
     return { title: str(v, "title"), description: str(v, "description"), alternates: itemAlternates(i, "topic"), type: "website", body: await Journal(c, i), jsonLd: [] };
   }
+  if (route.page === "custom") {
+    const i = (await repo.list("page")).find((x) => isCustom(x.key) && x.data[lang]?.slug === route.slug);
+    if (!i) return null;
+    const v = values(i, lang); const m = pic(c, v.image);
+    return { ...seo(i, str(v, "title"), str(v, "lead")), alternates: itemAlternates(i, "custom"), image: m, type: "website", body: <>
+      <section className={m ? "top service-top" : "top"} data-tone={str(v, "tone") || "nane"}><div className="wrap"><div><h1>{str(v, "title")}</h1><p>{str(v, "lead")}</p></div>{m && <Bowl media={m} lang={lang} tone="kayisi" eager sizes="(max-width: 800px) 80vw, 40vw" />}</div></section>
+      <div className="wrap art-body"><RichText doc={v.body} media={media} lang={lang} /></div></>, jsonLd: [] };
+  }
   const page = await repo.page(route.page);
   if (!page?.data[lang]) return null;
   const v = values(page, lang);
@@ -64,7 +72,8 @@ export async function resolve(lang: Lang, route: Route, repo: Repo): Promise<Res
 export async function Shell({ lang, repo, alternates, children, current, hideCta }: { lang: Lang; repo: Repo; alternates: Partial<L10n>; children: ReactNode; current?: PageKey; hideCta?: boolean }) {
   const [global, s, media, pages] = await Promise.all([repo.page("global"), repo.settings(), repo.media(), repo.list("page")]);
   const v = values(global, lang); const d = t(lang);
-  const nav = ([["services", "navServices"], ["about", "navAbout"], ["journal", "navJournal"], ["faq", "navFaq"], ["contact", "navContact"]] as const).map(([p, k]) => ({ page: p, href: href(lang, { page: p }), label: str(v, k) }));
+  const own = (places: string[]) => pages.filter((x) => isCustom(x.key) && x.data[lang] && places.includes(String(x.data.shared?.place))).map((x) => ({ page: x.key!, href: href(lang, { page: "custom", slug: String(x.data[lang]!.slug) }), label: str(values(x, lang), "title") }));
+  const main: { page: string; href: string; label: string }[] = ([["services", "navServices"], ["about", "navAbout"], ["journal", "navJournal"], ["faq", "navFaq"], ["contact", "navContact"]] as const).map(([p, k]) => ({ page: p, href: href(lang, { page: p }), label: str(v, k) })); const contact = main[4]; const nav = [...main.slice(0, 4), ...own(["menu"]), contact];
   const legal = (["imprint", "privacy", "terms"] as const).flatMap((p) => { const i = pages.find((x) => x.key === p && x.data[lang]); return i ? [{ href: href(lang, { page: p }), label: str(values(i, lang), "title") }] : []; });
   const social = ([["Instagram", s.instagram], ["Facebook", s.facebook], ["YouTube", s.youtube], ["TikTok", s.tiktok]] as const).filter((x): x is readonly [typeof x[0], string] => !!x[1]);
   const Langs = <div className="langs" role="group" aria-label={d.language}>{LANGS.map((l) => <Link key={l} href={alternates[l] ?? href(l, { page: "home" })} hrefLang={l} lang={l} aria-label={LANG_NAMES[l]} aria-current={l === lang ? "true" : undefined}>{l.toUpperCase()}</Link>)}</div>;
@@ -75,16 +84,16 @@ export async function Shell({ lang, repo, alternates, children, current, hideCta
       {repo.preview && <p className="preview-bar">{d.preview}</p>}
       <header className="head wrap">
         <Link className="brand" href={href(lang, { page: "home" })} aria-label={`Müberra Nutrition, ${d.home}`}>{logo ? <img src={logo.src} alt="" width={logo.width} height={logo.height} /> : <><Wordmark /><span>Nutrition</span></>}</Link>
-        <nav className="nav" aria-label={d.menu}>{nav.slice(0, 4).map((n) => <Link key={n.page} href={n.href} aria-current={current === n.page ? "page" : undefined}>{n.label}</Link>)}</nav>
-        <div className="head-end">{Langs}<Link className="btn small" data-tone="defne" href={nav[4].href}>{nav[4].label}</Link></div>
-        <MobileMenu links={nav} langs={Langs} labels={{ menu: d.menu, close: d.close }} cta={{ href: nav[4].href, label: str(v, "ctaButton") }} />
+        <nav className="nav" aria-label={d.menu}>{nav.slice(0, -1).map((n) => <Link key={n.page} href={n.href} aria-current={current === n.page ? "page" : undefined}>{n.label}</Link>)}</nav>
+        <div className="head-end">{Langs}<Link className="btn small" data-tone="defne" href={contact.href}>{contact.label}</Link></div>
+        <MobileMenu links={nav} langs={Langs} labels={{ menu: d.menu, close: d.close }} cta={{ href: contact.href, label: str(v, "ctaButton") }} />
       </header>
       <main id="main" tabIndex={-1}>{children}</main>
       <footer className="foot">
-        {!hideCta && <section className="cta wrap"><h2>{str(v, "ctaTitle")}</h2><div><p>{str(v, "ctaText")}</p><Link className="btn" data-tone="kayisi" href={nav[4].href}>{str(v, "ctaButton")}</Link></div></section>}
+        {!hideCta && <section className="cta wrap"><h2>{str(v, "ctaTitle")}</h2><div><p>{str(v, "ctaText")}</p><Link className="btn" data-tone="kayisi" href={contact.href}>{str(v, "ctaButton")}</Link></div></section>}
         <div className="foot-cols wrap">
           <p>{str(v, "footerText")}</p>
-          <nav aria-label="Müberra Nutrition">{nav.map((n) => <Link key={n.page} href={n.href}>{n.label}</Link>)}</nav>
+          <nav aria-label="Müberra Nutrition">{[...nav, ...own(["footer"])].map((n) => <Link key={n.page} href={n.href}>{n.label}</Link>)}</nav>
           <div>{s.email && <a href={`mailto:${s.email}`}>{s.email}</a>}{s.phone && <a href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}>{s.phone}</a>}{social.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener noreferrer">{n}</a>)}</div>
           <nav aria-label={legal[0]?.label}>{legal.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}</nav>
         </div>

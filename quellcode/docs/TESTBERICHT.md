@@ -20,6 +20,8 @@ Dabei gefunden und behoben: Die Rolle neuer Benutzer wurde nicht übernommen. Bi
 
 `tests/e2e-static.ts` läuft gegen eine leere Datenbank mit beiden Migrationen: Login, abgelehnte Konten, Import, alle Bereiche, Bild-Upload im Browser (auch der Ersatzweg für Safari), Veröffentlichen, neuer Beitrag, Kontaktformular mit Begrenzung, Handyansicht, Ausfall von Supabase. Alle Prüfungen bestanden, ebenso die Rechteprüfung (`tests/rls.ts`) nach der zweiten Migration. Geprüft in Chromium, nicht auf einem echten iPhone.
 
+Ergänzt am 30.12.2026: eigene Seiten, Zusatzpaket mit Kategorien und Bildern, automatische Übersetzung (mit nachgestelltem Dienst), Menümarkierung. Alle Prüfungen bestanden.
+
 ## Nicht geprüft
 
 - Betrieb in der Supabase-Cloud und bei Vercel. Dafür fehlen Konten und Zugang.
